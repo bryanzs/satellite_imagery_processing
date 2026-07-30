@@ -1,0 +1,68 @@
+[project]
+name = "ndvi-ndwi"
+version = "0.4.0"
+description = "Multispectral satellite imagery processing: NDVI + NDWI analysis"
+authors = [
+    {name = "Bryan Zapata Silupu", email = "bryanzs@mit.edu"}
+]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    # Web framework
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.29.0",
+    
+    # NumPy
+    "numpy>=1.26.0",
+    
+    # Image processing
+    "matplotlib>=3.8.0",
+    "pillow>=10.3.0",
+    
+    # Geospatial
+    "shapely>=2.0.0",
+    "rasterio>=1.3.10",
+    "fiona>=1.9.0",
+    "pyproj>=3.6.0",
+    
+    # Pydantic
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+    
+    # Sentinel Hub
+    "sentinelhub>=3.10.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.15.21",
+    "ipdb>=0.13.13",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "--cov=app --cov-report=term-missing --cov-report=html"
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["*/tests/*"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]

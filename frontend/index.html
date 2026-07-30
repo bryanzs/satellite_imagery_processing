@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Análisis de imágenes satelitales</title>
+    <link id="favicon" rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.19.3/dist/leaflet-geoman.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.locatecontrol@0.90.0/dist/L.Control.Locate.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface2: #21262d;
+            --surface3: #2d333b;
+            --border: #30363d;
+            --accent: #3fb950;
+            --accent2: #58a6ff;
+            --accent3: #f0883e;
+            --warn: #d29922;
+            --danger: #f85149;
+            --water: #2196f3;
+            --forest: #4caf50;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --mono: 'Space Mono', monospace;
+            --sans: 'DM Sans', sans-serif;
+            --r: 8px;
+            --pw: 420px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden
+        }
+
+        /* ── SIDEBAR ── */
+        #sidebar {
+            width: var(--pw);
+            min-width: var(--pw);
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 1000
+        }
+
+        .sidebar-header {
+            padding: 18px 20px 14px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 3px
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #1a3a1e, #3fb950);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0
+        }
+
+        .logo h1 {
+            font-family: var(--mono);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: .05em
+        }
+
+        .logo h1 span:nth-of-type(1) {
+            color: var(--accent)
+        }
+
+        .logo h1 span:nth-of-type(2) {
+            color: var(--accent2)
+        }
+
+        .logo h1 span:nth-of-type(3) {
+            color: var(--danger)
+        }
+
+        .logo h1 span:nth-of-type(4) {
+            color: var(--forest)
+        }
+
+        .logo h1 span:nth-of-type(5) {
+            color: var(--water)
+        }
+
+        .logo-sub {
+            font-size: 11px;
+            color: var(--muted);
+            font-family: var(--mono);
+            margin-left: 42px
+        }
+
+        /* ── TABS ── */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px 0;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            color: var(--muted);
+            border-bottom: 2px solid transparent;
+            transition: all .15s;
+            font-family: var(--mono)
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent)
+        }
+
+        .tab:hover:not(.active) {
+            color: var(--text)
+        }
+
+        .tab-panel {
+            display: none
+        }
+
+        .tab-panel.active {
+            display: block
+        }
+
+        /* ── SECTIONS ── */
+        .section {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .section-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .12em;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border)
+        }
+
+        /* ── FORM ── */
+        .field {
+            margin-bottom: 10px
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+            font-weight: 500
+        }
+
+        .field input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: var(--r);
+            padding: 7px 10px;
+            font-size: 13px;
+            font-family: var(--sans);
+            outline: none;
+            transition: border-color .15s
+        }
+
+        .field input:focus {
+            border-color: var(--accent2)
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px
+        }
+
+        .cloud-row {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .cloud-row input[type=range] {
+            flex: 1;
+            accent-color: var(--accent)
+        }
+
+        .cloud-val {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--accent);
+            min-width: 40px;
+            text-align: right
+        }
+
+        /* ── RESOLUTION BUTTONS ── */
+        .res-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px
+        }
+
+        .res-btn {
+            padding: 7px 0;
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            background: var(--surface2);
+            color: var(--muted);
+            font-size: 12px;
+            font-family: var(--mono);
+            cursor: pointer;
+            font-weight: 700;
+            transition: all .15s;
+            text-align: center
+        }
+
+        .res-btn:hover {
+            border-color: var(--accent2);
+            color: var(--text)
+        }
+
+        .res-btn.active {
+            border-color: var(--accent);
+            background: rgba(63, 185, 80, .1);
+            color: var(--accent)
+        }
+
+        /* ── POLY STATUS ── */
+        #poly-status {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 9px 12px;
+            font-size: 12px;
+            color: var(--muted);
+            font-family: var(--mono)
+        }
+
+        #poly-status.has-poly {
+            border-color: var(--accent);
+            color: var(--accent)
+        }
+
+        #poly-status.has-invalid-poly {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            width: 100%;
+            padding: 9px 16px;
+            border: none;
+            border-radius: var(--r);
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #0d1117
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #56d364;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(63, 185, 80, .3)
+        }
+
+        .btn-primary:disabled {
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        .btn-secondary {
+            background: var(--accent2);
+            color: #0d1117
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #79c0ff;
+            transform: translateY(-1px)
+        }
+
+        .btn-secondary:disabled {
+            opacity: .4;
+            cursor: not-allowed
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            margin-top: 6px
+        }
+
+        .btn-ghost:hover {
+            background: var(--surface2);
+            color: var(--text)
+        }
+
+        .container-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* ── OVERLAY TOGGLE ── */
+        .overlay-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 12px
+        }
+
+        .ov-btn {
+            padding: 8px 0;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--surface2);
+            color: var(--muted);
+            font-size: 11px;
+            font-family: var(--mono);
+            cursor: pointer;
+            font-weight: 700;
+            transition: all .15s;
+            text-align: center
+        }
+
+        .ov-ndvi.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(63, 185, 80, .08)
+        }
+
+        .ov-ndwi.active {
+            border-color: var(--water);
+            color: var(--water);
+            background: rgba(33, 150, 243, .08)
+        }
+
+        .ov-rgb.active {
+            border-color: var(--accent3);
+            color: var(--accent3);
+            background: rgba(240, 136, 62, .08)
+        }
+
+        /* ── STATS PANELS (conditional) ── */
+        .stats-section {
+            display: none
+        }
+
+        .stats-section.visible {
+            display: block
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 6px;
+            margin-bottom: 8px
+        }
+
+        .stat-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 9px 11px
+        }
+
+        .stat-label {
+            font-size: 10px;
+            font-family: var(--mono);
+            text-transform: uppercase;
+            letter-spacing: .07em;
+            color: var(--muted);
+            margin-bottom: 3px
+        }
+
+        .stat-value {
+            font-family: var(--mono);
+            font-size: 16px;
+            font-weight: 700
+        }
+
+        .stat-sub {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 2px;
+            font-family: var(--mono)
+        }
+
+        #stats-rgb .stat-grid { display: flex; }
+        #stats-rgb .stat-card { flex: 1; }
+
+        .legend-bar {
+            width: 100%;
+            height: 8px;
+            border-radius: 3px;
+            margin: 4px 0
+        }
+
+        .legend-ndvi {
+            background: linear-gradient(to right, #d73027, #fc8d59, #fee08b, #d9ef8b, #91cf60, #1a9850)
+        }
+
+        .legend-ndwi {
+            background: linear-gradient(to right, #b2182b, #f4a582, #fddbc7, #d1e5f0, #4393c3, #053061)
+        }
+
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+            font-size: 9px;
+            font-family: var(--mono);
+            margin-bottom: 6px
+        }
+
+        /* ── SEGMENTATION PANEL ── */
+        .seg-threshold {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px
+        }
+
+        .seg-threshold label {
+            font-size: 12px;
+            color: var(--muted);
+            min-width: 130px
+        }
+
+        .seg-threshold input {
+            flex: 1;
+            accent-color: var(--accent)
+        }
+
+        .seg-val {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--accent);
+            min-width: 40px;
+            text-align: right
+        }
+
+        .seg-results {
+            margin-top: 10px
+        }
+
+        .seg-row {
+            display: flex;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 6px;
+            width: 100%;
+        }
+
+        .seg-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 8px 10px;
+            text-align: center;
+            flex: 1;
+            box-sizing: border-box;
+        }
+
+        .seg-card .label {
+            font-size: 9px;
+            font-family: var(--mono);
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 2px
+        }
+
+        .seg-card .val {
+            font-family: var(--mono);
+            font-size: 14px;
+            font-weight: 700
+        }
+
+        .water-color {
+            color: var(--water)
+        }
+
+        .forest-color {
+            color: var(--forest)
+        }
+
+        /* ── SEG VISIBILITY SWITCH ── */
+        .seg-switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 8px 12px;
+            margin-bottom: 10px
+        }
+
+        .seg-switch-label {
+            font-size: 12px;
+            font-family: var(--mono);
+            color: var(--muted)
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 20px;
+            flex-shrink: 0
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0
+        }
+
+        .slider-sw {
+            position: absolute;
+            inset: 0;
+            background: var(--border);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: .2s
+        }
+
+        .slider-sw:before {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            left: 3px;
+            bottom: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: .2s
+        }
+
+        input:checked+.slider-sw {
+            background: var(--accent)
+        }
+
+        input:checked+.slider-sw:before {
+            transform: translateX(16px)
+        }
+
+        /* ── STATUS ── */
+        #status-bar {
+            padding: 9px 20px;
+            font-size: 11px;
+            font-family: var(--mono);
+            min-height: 38px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            flex-shrink: 0
+        }
+
+        .spinner {
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            flex-shrink: 0
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .s-ok {
+            color: var(--accent)
+        }
+
+        .s-err {
+            color: var(--danger)
+        }
+
+        .s-warn {
+            color: var(--warn)
+        }
+
+        /* ── MAP ── */
+        #map {
+            flex: 1;
+            height: 100vh
+        }
+
+        /* ── SCROLLBAR ── */
+        #sidebar::-webkit-scrollbar {
+            width: 4px
+        }
+
+        #sidebar::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        #sidebar::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        hr.div {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 10px 0
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">🛰</div>
+                <h1>
+                    Análisis <span>NDVI </span><span>NDWI </span>
+                    <span>R</span><span>G</span><span>B</span>
+                </h1>
+            </div>
+            <div class="logo-sub">Procesamiento de imágenes satelitales · Sentinel</div>
+        </div>
+
+        <!-- TABS -->
+        <div class="tabs">
+            <div class="tab active" data-tab="analysis">📊 Análisis</div>
+            <div class="tab" data-tab="segment">🔬 Segmentación</div>
+        </div>
+
+        <!-- ── TAB ANÁLISIS ────────────────────────────────────────────── -->
+        <div class="tab-panel active" id="tab-analysis">
+
+            <div class="section">
+                <div class="section-label">1 · Área de interés (AOI)</div>
+                <p style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5">
+                    Dibuja un polígono y se analizará su imagen satelital más reciente.
+                </p>
+                <div id="poly-status">Sin polígono dibujado…</div>
+                 <div class="container-btn">
+                    <button class="btn btn-ghost" id="btn-edit" style="margin-top:8px;" disabled>✎ Editar polígono</button>
+                    <button class="btn btn-ghost" id="btn-clear" style="margin-top:8px;" disabled>🗑 Limpiar polígono</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-label">2 · Rango de fechas</div>
+                <div class="row-2">
+                    <div class="field"><label>Inicio</label><input type="date" id="start-date" /></div>
+                    <div class="field"><label>Fin</label><input type="date" id="end-date" /></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-label">3 · Opciones</div>
+                <div class="field">
+                    <label>Cobertura máxima de nubes</label>
+                    <div class="cloud-row">
+                        <input type="range" id="cloud-slider" min="0" max="100" step="5" value="20" />
+                        <span class="cloud-val" id="cloud-val">20%</span>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Resolución espacial</label>
+                    <div class="res-group">
+                        <button class="res-btn" data-res="10">10 m</button>
+                        <button class="res-btn active" data-res="20">20 m</button>
+                        <button class="res-btn" data-res="60">60 m</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-label">4 · Ejecutar</div>
+                <button class="btn btn-primary" id="btn-run" disabled>⚡ Analizar</button>
+            </div>
+
+            <!-- RESULTS (oculto hasta análisis) -->
+            <div id="results-panel" class="hidden">
+
+                <!-- Overlay toggle: NDVI / NDWI / RGB -->
+                <div class="section" style="padding-bottom:12px">
+                    <div class="section-label">Resultados</div>
+                    <div class="overlay-toggle">
+                        <div class="ov-btn ov-ndvi active" id="ov-ndvi" onclick="showOverlay('ndvi')">🌿 NDVI</div>
+                        <div class="ov-btn ov-ndwi" id="ov-ndwi" onclick="showOverlay('ndwi')">💧 NDWI</div>
+                        <div class="ov-btn ov-rgb" id="ov-rgb" onclick="showOverlay('rgb')">🌄 RGB</div>
+                    </div>
+
+                    <!-- NDVI stats (visible cuando capa = NDVI) -->
+                    <div class="stats-section visible" id="stats-ndvi">
+                        <div class="stat-grid">
+                            <div class="stat-card">
+                                <div class="stat-label">Mínimo</div>
+                                <div class="stat-value" id="ndvi-min" style="color:var(--accent)">—</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Promedio ± desv.</div>
+                                <div class="stat-value" id="ndvi-mean" style="color:var(--accent)">—</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Máximo</div>
+                                <div class="stat-value" id="ndvi-max" style="color:var(--accent)">—</div>
+                            </div>
+                        </div>
+                        <div class="legend-bar legend-ndvi"></div>
+                        <div class="legend-labels"><span>−1 Agua</span><span>0 Suelo</span><span>+1 Veg.</span></div>
+                    </div>
+
+                    <!-- NDWI stats -->
+                    <div class="stats-section" id="stats-ndwi">
+                        <div class="stat-grid">
+                            <div class="stat-card">
+                                <div class="stat-label">Mínimo</div>
+                                <div class="stat-value" id="ndwi-min" style="color:var(--water)">—</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Promedio ± desv.</div>
+                                <div class="stat-value" id="ndwi-mean" style="color:var(--water)">—</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Máximo</div>
+                                <div class="stat-value" id="ndwi-max" style="color:var(--water)">—</div>
+                            </div>
+                        </div>
+                        <div class="legend-bar legend-ndwi"></div>
+                        <div class="legend-labels"><span>−1 Tierra seca</span><span>0</span><span>+1 Agua</span></div>
+                    </div>
+
+                    <!-- RGB stats -->
+                    <div class="stats-section" id="stats-rgb">
+                        <div class="section-label" id="scene-date">—</div>
+                        <div class="stat-grid">
+                            <div class="stat-card">
+                                <div class="stat-label">Área total del AOI</div>
+                                <div class="stat-value" id="rgb-area" style="color:var(--accent3)">—</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Cobertura nubes</div>
+                                <div class="stat-value" id="rgb-cloud" style="color:var(--warn)">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /results-panel -->
+        </div><!-- /tab-analysis -->
+
+        <!-- ── TAB SEGMENTACIÓN ─────────────────────────────────────────── -->
+        <div class="tab-panel" id="tab-segment">
+            <div class="section">
+                <div class="section-label">Umbrales de clasificación</div>
+                <div class="seg-threshold">
+                    <label><strong style="color:var(--water)">Umbral capa de agua</strong></label>
+                    <input type="range" id="ndwi-th" min="-100" max="100" step="5" value="0" />
+                    <span class="seg-val" id="ndwi-th-val">0.00</span>
+                </div>
+                <div class="seg-threshold">
+                    <label><strong style="color:var(--forest)">Umbral capa de agua</strong></label>
+                    <input type="range" id="ndvi-th" min="-100" max="100" step="5" value="30" />
+                    <span class="seg-val" id="ndvi-th-val">0.30</span>
+                </div>
+                <button class="btn btn-secondary" id="btn-seg" disabled>🔬 Segmentar</button>
+                <p id="seg-hint" style="font-size:11px;color:var(--muted);margin-top:8px;font-family:var(--mono)">
+                    Ejecuta primero un análisis para habilitar la segmentación.
+                </p>
+            </div>
+
+            <div id="seg-results" class="hidden">
+                <div class="section">
+                    <div class="section-label">Resultados</div>
+                    <!-- Switch: mostrar/ocultar capa en el mapa -->
+                    <div class="seg-switch-row">
+                        <span class="seg-switch-label">🗺 Segmentación visible en el mapa</span>
+                        <label class="switch">
+                            <input type="checkbox" id="seg-visible" checked onchange="toggleSegOverlay(this.checked)" />
+                            <span class="slider-sw"></span>
+                        </label>
+                    </div>
+                    <div class="seg-row">
+                        <div class="seg-card">
+                            <div class="label">💧 Área agua</div>
+                            <div class="val water-color" id="seg-water-km2">—</div>
+                            <div class="stat-sub">km²</div>
+                        </div>
+                        <div class="seg-card">
+                            <div class="label">💧 % agua</div>
+                            <div class="val water-color" id="seg-water-pct">—</div>
+                            <div class="stat-sub">del AOI</div>
+                        </div>
+                    </div>
+                    <div class="seg-row">
+                        <div class="seg-card">
+                            <div class="label">🌲 Área forestal</div>
+                            <div class="val forest-color" id="seg-forest-km2">—</div>
+                            <div class="stat-sub">km²</div>
+                        </div>
+                        <div class="seg-card">
+                            <div class="label">🌲 % forestal</div>
+                            <div class="val forest-color" id="seg-forest-pct">—</div>
+                            <div class="stat-sub">del AOI</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div><!-- /tab-segment -->
+
+        <div id="status-bar"><span id="status-text"></span></div>
+    </aside>
+
+    <div id="map"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.19.3/dist/leaflet-geoman.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.locatecontrol@0.90.0/dist/L.Control.Locate.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.3.0/turf.min.js"></script>
+
+    <script>
+        // ── MAP ───────────────────────────────────────────────────────────────────
+        let map = L.map('map').setView([-5.03707, -80.65447], 11);
+
+        map.pm.setLang('es');
+
+        var sateliteBase = 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}';
+        L.tileLayer(sateliteBase, {
+            subdomains: ['0', '1', '2', '3'],
+            maxZoom: 20,
+            attribution: '&copy; Google Maps'
+        }).addTo(map);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}.png', {
+            subdomains: 'abcd',
+            maxZoom: 20,
+            attribution: '&copy; CartoDB'
+        }).addTo(map);
+
+        L.control.locate({
+            strings: {
+                title: "Centrar el mapa en mi ubicación",
+            }
+        }).addTo(map);
+
+        // ── STATE ─────────────────────────────────────────────────────────────────
+        let currentPolygon = null;
+        let polygonCoords = null;
+        let sessionId = null;
+        let overlays = { ndvi: null, ndwi: null, rgb: null, seg: null };
+        let activeOverlay = 'ndvi';
+        let mapBounds = null;
+        let selectedRes = 20;
+        let setup = null;
+        let area = null;
+
+        map.pm.addControls({
+            position: 'topleft',
+            drawMarker: false,
+            drawCircleMarker: false,
+            drawPolyline: false,
+            drawCircle: false,
+            drawText: false,
+            rotateMode: false,
+            dragMode: false,
+            cutPolygon: false,
+            removalMode: false,
+            editMode: false,
+        });
+
+        // ── DEFAULT DATES ─────────────────────────────────────────────────────────
+        const today = new Date();
+        const d30 = new Date(today); d30.setDate(d30.getDate() - 30);
+        document.getElementById('end-date').value = today.toISOString().slice(0, 10);
+        document.getElementById('start-date').value = d30.toISOString().slice(0, 10);
+
+        // ── SETUP ─────────────────────────────────────────────────────────────────
+        const envVars = async () => {
+            const health_check = await fetch('/api/v1/health');
+            setup = await health_check.json();
+        };
+        envVars();
+
+        // ── DRAW EVENTS ───────────────────────────────────────────────────────────
+        map.on('pm:create', e => {
+            e.layer.setStyle({fillOpacity: 0.0});
+
+            if (currentPolygon) {
+                document.getElementById('btn-edit').textContent = "✎ Editar polígono";
+                map.removeLayer(currentPolygon);
+            }
+
+            currentPolygon = e.layer;
+            polygonCoords = currentPolygon.getLatLngs()[0];
+            updatePolyStatus();
+            checkRunnable();
+            setStatus('Polígono creado.', 'ok');
+
+            document.getElementById('btn-edit').disabled = false;
+            document.getElementById('btn-clear').disabled = false;
+
+            currentPolygon.on('pm:edit', () => {
+                polygonCoords = currentPolygon.getLatLngs()[0];
+                updatePolyStatus();
+            });
+
+            currentPolygon.on('pm:remove', () => {
+                currentPolygon = null;
+                updatePolyStatus();
+                checkRunnable();
+            });
+        });
+
+        // ── TABS ──────────────────────────────────────────────────────────────────
+        document.querySelectorAll('.tab').forEach(t => {
+            t.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(x => x.classList.remove('active'));
+                t.classList.add('active');
+                document.getElementById('tab-' + t.dataset.tab).classList.add('active');
+            });
+        });
+
+        // ── RESOLUTION BUTTONS ────────────────────────────────────────────────────
+        document.querySelectorAll('.res-btn').forEach(b => {
+            b.addEventListener('click', () => {
+                document.querySelectorAll('.res-btn').forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                selectedRes = parseInt(b.dataset.res, 10);
+            });
+        });
+
+        // ── CLOUD SLIDER ──────────────────────────────────────────────────────────
+        document.getElementById('cloud-slider').addEventListener('input', e => {
+            document.getElementById('cloud-val').textContent = e.target.value + '%';
+        });
+
+        // ── THRESHOLD SLIDERS ─────────────────────────────────────────────────────
+        document.getElementById('ndwi-th').addEventListener('input', e => {
+            document.getElementById('ndwi-th-val').textContent = (parseInt(e.target.value) / 100).toFixed(2);
+        });
+        document.getElementById('ndvi-th').addEventListener('input', e => {
+            document.getElementById('ndvi-th-val').textContent = (parseInt(e.target.value) / 100).toFixed(2);
+        });
+
+        // ── UI HELPERS ────────────────────────────────────────────────────────────
+        function getCoords() {
+            if (!currentPolygon) return [];
+            const latlngs = currentPolygon.getLatLngs()[0];
+            return latlngs.map(ll => ({ lng: ll.lng, lat: ll.lat }));
+        }
+
+        function updatePolyStatus() {
+            const el = document.getElementById('poly-status');
+            if (!currentPolygon) {
+                el.textContent = 'Sin polígono dibujado…';
+                el.classList.remove('has-poly');
+                el.classList.remove('has-invalid-poly');
+            } else {
+                area = (turf.area(currentPolygon.toGeoJSON())/ 1000000).toFixed(2);
+                if (area <= setup.max_area_km2) {
+                    el.classList.remove('has-invalid-poly');
+                    el.textContent = `✓ ${area} km² · polígono listo`;
+                    el.classList.add('has-poly');
+                }
+                else {
+                    el.classList.remove('has-poly');
+                    el.textContent = `✗ ${area} km² · El polígono excede el área máxima permitida`;
+                    el.classList.add('has-invalid-poly');
+                }
+            }
+        }
+
+        function checkRunnable() {
+            document.getElementById('btn-run').disabled = !currentPolygon;
+        }
+
+        function setStatus(msg, type = '') {
+            const bar = document.getElementById('status-bar');
+            bar.innerHTML = '';
+            if (type === 'loading') {
+                const s = document.createElement('div'); s.className = 'spinner'; bar.appendChild(s);
+            }
+            const sp = document.createElement('span');
+            sp.textContent = msg;
+            sp.className = type === 'ok' ? 's-ok' : type === 'err' ? 's-err' : type === 'warn' ? 's-warn' : '';
+            bar.appendChild(sp);
+        }
+
+        function fmt(v) { return typeof v === 'number' ? v.toFixed(3) : '—'; }
+
+        // ── EDIT BUTTON ───────────────────────────────────────────────────────────
+        document.getElementById('btn-edit').addEventListener('click', e => {
+            if (!currentPolygon) {
+                e.disabled = true;
+                return;
+            }
+
+            map.pm.toggleGlobalEditMode();
+
+            if (map.pm.globalEditEnabled()) {
+                e.srcElement.textContent = "🖫 Guardar Cambios";
+            } else {
+                e.srcElement.textContent = "✎ Editar polígono";
+            }
+        });
+
+        // ── CLEAR BUTTON ──────────────────────────────────────────────────────────
+        document.getElementById('btn-clear').addEventListener('click', e => {
+            if (!currentPolygon) {
+                e.disabled = True;
+                return;
+            }
+            map.removeLayer(currentPolygon);
+            currentPolygon = null;
+            sessionId = null;
+            mapBounds = null;
+            document.getElementById('btn-edit').textContent = "✎ Editar polígono";
+            Object.keys(overlays).forEach(k => {
+                if (overlays[k]) { map.removeLayer(overlays[k]); overlays[k] = null; }
+            });
+            document.getElementById('results-panel').classList.add('hidden');
+            document.getElementById('seg-results').classList.add('hidden');
+            document.getElementById('btn-seg').disabled = true;
+            document.getElementById('seg-hint').classList.remove('hidden');
+            updatePolyStatus(); checkRunnable();
+            setStatus('Limpiado.', 'warn');
+        });
+
+        // ── OVERLAY TOGGLE ────────────────────────────────────────────────────────
+        const OVERLAY_CLASSES = {
+            ndvi: 'ov-ndvi', ndwi: 'ov-ndwi', rgb: 'ov-rgb',
+        };
+
+        function showOverlay(which) {
+            activeOverlay = which;
+
+            // Button styles
+            ['ndvi', 'ndwi', 'rgb'].forEach(k => {
+                const el = document.getElementById('ov-' + k);
+                el.className = 'ov-btn ' + OVERLAY_CLASSES[k] + (k === which ? ' active' : '');
+            });
+
+            // Show/hide Leaflet layers
+            ['ndvi', 'ndwi', 'rgb'].forEach(k => {
+                if (overlays[k]) overlays[k].setOpacity(k === which ? 0.78 : 0);
+            });
+
+            // Show/hide stats panels
+            document.querySelectorAll('.stats-section').forEach(s => s.classList.remove('visible'));
+            document.getElementById('stats-' + which).classList.add('visible');
+        }
+
+        // ── RUN ANALYSIS ──────────────────────────────────────────────────────────
+        document.getElementById('btn-run').addEventListener('click', async () => {
+            if (!currentPolygon) return;
+            const coords = getCoords();
+            const payload = {
+                polygon: { coordinates: coords },
+                start_date: document.getElementById('start-date').value,
+                end_date: document.getElementById('end-date').value,
+                max_cloud_coverage: parseFloat(document.getElementById('cloud-slider').value),
+                resolution: selectedRes,
+            };
+
+            document.getElementById('btn-run').disabled = true;
+            document.getElementById('results-panel').classList.add('hidden');
+            setStatus('Buscando escenas Sentinel-2…', 'loading');
+
+            try {
+                const resp = await fetch('/api/v1/ndvi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+                displayResults(data);
+                setStatus(`· Procesamiento Multiespectral Completado ·`, 'ok');
+            } catch (e) {
+                setStatus(`Error: ${e.message}`, 'err');
+            } finally {
+                document.getElementById('btn-run').disabled = false;
+            }
+        });
+
+        // ── DISPLAY RESULTS ───────────────────────────────────────────────────────
+        function displayResults(data) {
+            sessionId = data.session_id;
+
+            // NDVI
+            const ns = data.ndvi_stats
+            document.getElementById('ndvi-min').textContent = fmt(ns.minimum);
+            document.getElementById('ndvi-max').textContent = fmt(ns.maximum);
+            document.getElementById('ndvi-mean').textContent = `${fmt(ns.mean)} ± ${fmt(ns.std)}`;
+
+            // NDWI
+            const ws = data.ndwi_stats
+            document.getElementById('ndwi-min').textContent = fmt(ws.minimum);
+            document.getElementById('ndwi-max').textContent = fmt(ws.maximum);
+            document.getElementById('ndwi-mean').textContent = `${fmt(ws.mean)} ± ${fmt(ws.std)}`;
+
+            // RGB
+            document.getElementById('scene-date').textContent = `Fecha: ${data.scene.acquisition_date}`
+            const rg = data.rgb_stats;
+            document.getElementById('rgb-area').textContent = `${area} km²`;
+            document.getElementById('rgb-cloud').textContent = `${rg.cloud_pct.toFixed(1)} %`;
+
+            // Map overlays
+            const geom = data.polygon_geojson.geometry;
+            const lats = geom.coordinates[0].map(c => c[1]);
+            const lngs = geom.coordinates[0].map(c => c[0]);
+            mapBounds = [[Math.min(...lats), Math.min(...lngs)], [Math.max(...lats), Math.max(...lngs)]];
+
+            ['ndvi', 'ndwi', 'rgb'].forEach(k => {
+                if (overlays[k]) map.removeLayer(overlays[k]);
+                const url = data[k + '_image_url'];
+                overlays[k] = L.imageOverlay(url, mapBounds, { opacity: 0 }).addTo(map);
+            });
+
+            // Show NDVI by default
+            showOverlay('ndvi');
+            map.fitBounds(mapBounds, { padding: [40, 40] });
+            document.getElementById('results-panel').classList.remove('hidden');
+
+            // Enable segmentation
+            document.getElementById('btn-seg').disabled = false;
+            document.getElementById('seg-hint').classList.add('hidden');
+        }
+
+        // ── SEGMENTATION ──────────────────────────────────────────────────────────
+        document.getElementById('btn-seg').addEventListener('click', async () => {
+            if (!sessionId) { setStatus('Ejecuta primero el análisis.', 'warn'); return; }
+
+            const ndwiTh = parseInt(document.getElementById('ndwi-th').value) / 100;
+            const ndviTh = parseInt(document.getElementById('ndvi-th').value) / 100;
+
+            const payload = {
+                session_id: sessionId,
+                ndwi_threshold: ndwiTh,
+                ndvi_threshold: ndviTh,
+            };
+
+            document.getElementById('btn-seg').disabled = true;
+            setStatus('Segmentando…', 'loading');
+
+            try {
+                const resp = await fetch('/api/v1/segment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+                displaySegmentation(data);
+                setStatus('Segmentación completada.', 'ok');
+            } catch (e) {
+                setStatus(`Error segmentación: ${e.message}`, 'err');
+            } finally {
+                document.getElementById('btn-seg').disabled = false;
+            }
+        });
+
+        function displaySegmentation(data) {
+            const s = data.stats;
+            document.getElementById('seg-water-km2').textContent = s.water_area_km2.toFixed(3);
+            document.getElementById('seg-water-pct').textContent = s.water_pct.toFixed(1) + '%';
+            document.getElementById('seg-forest-km2').textContent = s.forest_area_km2.toFixed(3);
+            document.getElementById('seg-forest-pct').textContent = s.forest_pct.toFixed(1) + '%';
+            document.getElementById('seg-results').classList.remove('hidden');
+
+            // Actualizar overlay: eliminar el anterior, forzar cache-bust con timestamp
+            if (mapBounds) {
+                if (overlays.seg) { map.removeLayer(overlays.seg); overlays.seg = null; }
+                const url = `${data.segmentation_image_url}?t=${Date.now()}`;
+                overlays.seg = L.imageOverlay(url, mapBounds, { opacity: 0.8 }).addTo(map);
+            }
+
+            // Restablecer switch a visible para cada nuevo resultado
+            const sw = document.getElementById('seg-visible');
+            sw.checked = true;
+        }
+
+        function toggleSegOverlay(visible) {
+            if (overlays.seg) overlays.seg.setOpacity(visible ? 0.8 : 0);
+        }
+    </script>
+</body>
+
+</html>

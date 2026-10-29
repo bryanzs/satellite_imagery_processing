@@ -16,9 +16,9 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    # Credenciales de Sentinel Hub
-    sentinelhub_client_id: str = Field(default="", description="OAuth Client ID de Sentinel Hub")
-    sentinelhub_client_secret: str = Field(default="", description="OAuth Client Secret de Sentinel Hub")
+    # Credenciales de Copernicus Data Space Ecosystem (CDSE)
+    client_id: str = Field(default="", description="OAuth Client ID de CDSE")
+    client_secret: str = Field(default="", description="OAuth Client Secret de CDSE")
 
     # Configuración de la API
     api_title: str = "Procesamiento digital de imágenes satelitales multiespectrales"

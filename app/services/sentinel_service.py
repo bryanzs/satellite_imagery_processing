@@ -84,14 +84,18 @@ def _build_sh_config(settings: Settings) -> SHConfig:
     Raises:
         CredentialsNotConfiguredError: Cuando las credenciales no están configuradas.
     """
-    if not settings.sentinelhub_client_id or not settings.sentinelhub_client_secret:
+    if not settings.client_id or not settings.client_secret:
         raise CredentialsNotConfiguredError(
             "Las credenciales de Sentinel Hub no están configuradas. "
-            "Define SENTINELHUB_CLIENT_ID y SENTINELHUB_CLIENT_SECRET en tu archivo .env."
+            "Define CLIENT_ID y CLIENT_SECRET en tu archivo .env."
         )
     config = SHConfig()
-    config.sh_client_id = settings.sentinelhub_client_id
-    config.sh_client_secret = settings.sentinelhub_client_secret
+    config.sh_client_id = settings.client_id
+    config.sh_client_secret = settings.client_secret
+
+    # CDSE — agrega estos dos parámetros
+    config.sh_base_url = "https://sh.dataspace.copernicus.eu"
+    config.sh_token_url = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
     return config
 
 
@@ -125,7 +129,10 @@ def search_scenes(
     bbox = BBox(bbox=bbox_bounds, crs=CRS.WGS84)
 
     search_iter = catalog.search(
-        DataCollection.SENTINEL2_L2A,
+        DataCollection.SENTINEL2_L2A.define_from(
+            "SENTINEL2_L2A_CDSE",
+            service_url="https://sh.dataspace.copernicus.eu"
+        ),
         bbox=bbox,
         time=(start_date, end_date),
         filter=f"eo:cloud_cover <= {max_cloud_coverage}",
@@ -212,7 +219,10 @@ def download_bands(
             evalscript=_EVALSCRIPT_5BAND,
             input_data=[
                 SentinelHubRequest.input_data(
-                    data_collection=DataCollection.SENTINEL2_L2A,
+                    data_collection=DataCollection.SENTINEL2_L2A.define_from(
+                        "SENTINEL2_L2A_CDSE",
+                        service_url="https://sh.dataspace.copernicus.eu"
+                    ),
                     time_interval=(scene.acquisition_date, scene.acquisition_date),
                     other_args={"dataFilter": {"mosaickingOrder": "leastCC"}},
                 )

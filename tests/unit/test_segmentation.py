@@ -19,8 +19,8 @@ from app.services.pipeline import run_segmentation_pipeline
 def seg_settings(tmp_path: Path) -> Settings:
     """Settings con directorio de salida temporal."""
     return Settings(
-        sentinelhub_client_id="",
-        sentinelhub_client_secret="",
+        client_id="",
+        client_secret="",
         output_dir=tmp_path,
         debug=False,
     )

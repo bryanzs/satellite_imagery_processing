@@ -127,7 +127,7 @@ async def health_check(settings: SettingsDep) -> dict:
         "status": "ok",
         "version": settings.api_version,
         "sentinel_hub_configured": bool(
-            settings.sentinelhub_client_id and settings.sentinelhub_client_secret
+            settings.client_id and settings.client_secret
         ),
         "default_cloud_coverage": settings.default_cloud_coverage,
         "default_resolution_m": settings.default_resolution,

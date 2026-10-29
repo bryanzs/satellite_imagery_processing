@@ -893,12 +893,6 @@
             attribution: '&copy; Google Maps'
         }).addTo(map);
 
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}.png', {
-            subdomains: 'abcd',
-            maxZoom: 20,
-            attribution: '&copy; CartoDB'
-        }).addTo(map);
-
         L.control.locate({
             strings: {
                 title: "Centrar el mapa en mi ubicación",

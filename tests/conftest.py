@@ -17,8 +17,8 @@ def test_settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
     """Retorna una instancia de :class:`Settings` apuntando a un directorio de salida temporal."""
     out = tmp_path_factory.mktemp("outputs")
     return Settings(
-        sentinelhub_client_id="",
-        sentinelhub_client_secret="",
+        client_id="",
+        client_secret="",
         output_dir=out,
         debug=False,
     )

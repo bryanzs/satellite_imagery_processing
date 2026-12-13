@@ -67,18 +67,22 @@ Aplicación web para analizar imágenes satelitales Sentinel-2 a partir de un po
 app/
 ├── main.py                 # App (FastAPI)
 ├── api/routes.py           # Endpoints HTTP
-├── core/{config,exceptions}.py
+├── core/{config, exceptions}.py
 ├── models/schemas.py       # Esquemas Pydantic
 ├── services/
 │   ├── sentinel_service.py # Sentinel Hub: búsqueda y descarga de imágenes satelitales
 │   ├── indices_service.py  # Cálculo de NDVI y NDWI dentro del polígono
 │   └── pipeline.py         # Orquestación del pipeline
-└── utils/{geometry,image_utils}.py
+└── utils/{geometry, image_utils, cleanup}.py
 tests/
 ├── conftest.py             # Fixtures compartidos
 ├── unit/                   # Tests unitarios (geometry, ndvi, schemas, images)
 └── integration/            # Tests de API HTTP
-frontend/index.html         # SPA: mapa Leaflet + formulario + resultados
+frontend/
+├── index.html              # SPA: estructura y contenido
+├── app.css                 # Estilos de la interfaz
+├── app.js                  # Lógica del mapa, formulario y resultados
+└── sample.gif              # Demostración animada
 ```
 
 
@@ -109,7 +113,7 @@ frontend/index.html         # SPA: mapa Leaflet + formulario + resultados
    cp .env.example .env
    ```
 
-3. Configurar las credenciales de Sentinel Hub en `.env`.
+3. Configurar las credenciales de Copernicus (CDSE) en `.env`. Revisar las configuraciones opcionales.
 
 4. Instalar dependencias:
 

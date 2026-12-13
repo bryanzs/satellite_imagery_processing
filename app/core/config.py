@@ -33,6 +33,17 @@ class Settings(BaseSettings):
 
     # Almacenamiento de resultados
     output_dir: Path = Field(default=Path("outputs"))
+    output_retention_hours: float = Field(
+        default=24.0,
+        ge=0.0,
+        description="Horas antes de purgar los archivos de salida (0 = nunca)",
+    )
+
+    # CORS: vacío significa que solo se permite el mismo origen
+    cors_origins: list[str] = Field(
+        default_factory=list,
+        description="Orígenes permitidos para peticiones CORS",
+    )
 
     def ensure_output_dir(self) -> None:
         """Crea el directorio de salida si no existe."""

@@ -27,7 +27,7 @@ def test_settings(tmp_path_factory: pytest.TempPathFactory) -> Settings:
 @pytest.fixture(scope="session")
 def client(test_settings: Settings) -> Generator[TestClient, None, None]:
     """Produce un cliente de prueba sincrónico de FastAPI."""
-    app = create_app()
+    app = create_app(test_settings)
     with TestClient(app) as c:
         yield c
 

@@ -30,6 +30,7 @@ from app.services.sentinel_service import (
     save_geotiff,
     search_scenes,
 )
+from app.utils.cleanup import cleanup_old_outputs
 from app.utils.geometry import (
     build_shapely_polygon,
     compute_area_km2,
@@ -74,6 +75,7 @@ async def run_ndvi_pipeline(
         :class:`IndexResponse` completamente poblado.
     """
     settings.ensure_output_dir()
+    cleanup_old_outputs(settings.output_dir, settings.output_retention_hours)
     session_id = uuid.uuid4().hex[:16]
     out = settings.output_dir
 

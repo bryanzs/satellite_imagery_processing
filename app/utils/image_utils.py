@@ -10,6 +10,8 @@ from numpy.typing import NDArray
 
 matplotlib.use("Agg")
 
+# Compresión máxima de Pillow: reduce el peso de los overlays sin pérdida visual.
+_PNG_SAVE_KWARGS: dict[str, int | bool] = {"optimize": True, "compress_level": 9}
 
 
 def build_polygon_mask(
@@ -93,7 +95,14 @@ def _render_index_png(
     fig.patch.set_alpha(0)
     ax.patch.set_alpha(0)
 
-    plt.savefig(output_path, bbox_inches="tight", pad_inches=0, transparent=True, dpi=dpi)
+    plt.savefig(
+        output_path,
+        bbox_inches="tight",
+        pad_inches=0,
+        transparent=True,
+        dpi=dpi,
+        pil_kwargs=_PNG_SAVE_KWARGS,
+    )
     plt.close(fig)
     return output_path.resolve()
 
@@ -106,7 +115,7 @@ def save_ndvi_png(
     cmap: str = "RdYlGn",
     vmin: float = -1.0,
     vmax: float = 1.0,
-    dpi: int = 150,
+    dpi: int = 100,
 ) -> Path:
     """Renderiza un array NDVI como PNG coloreado transparente para overlay.
 
@@ -135,7 +144,7 @@ def save_ndwi_png(
     cmap: str = "RdBu",
     vmin: float = -1.0,
     vmax: float = 1.0,
-    dpi: int = 150,
+    dpi: int = 100,
 ) -> Path:
     """Renderiza un array NDWI como PNG coloreado transparente para overlay.
 
@@ -162,7 +171,7 @@ def save_rgb_png(
     output_path: Path,
     *,
     polygon_mask: NDArray[np.bool_] | None = None,
-    dpi: int = 150,
+    dpi: int = 100,
 ) -> Path:
     """Renderiza un PNG de color natural (R=B04, G=B03, B=B02) transparente para overlay.
 
@@ -219,7 +228,14 @@ def save_rgb_png(
     fig.patch.set_alpha(0)
     ax.patch.set_alpha(0)
 
-    plt.savefig(output_path, bbox_inches="tight", pad_inches=0, transparent=True, dpi=dpi)
+    plt.savefig(
+        output_path,
+        bbox_inches="tight",
+        pad_inches=0,
+        transparent=True,
+        dpi=dpi,
+        pil_kwargs=_PNG_SAVE_KWARGS,
+    )
     plt.close(fig)
     return output_path.resolve()
 
@@ -230,7 +246,7 @@ def save_segmentation_png(
     output_path: Path,
     *,
     polygon_mask: NDArray[np.bool_] | None = None,
-    dpi: int = 150,
+    dpi: int = 100,
 ) -> Path:
     """Renderiza un overlay de segmentación: agua en azul, bosque en verde, resto transparente.
 
@@ -268,6 +284,13 @@ def save_segmentation_png(
     fig.patch.set_alpha(0)
     ax.patch.set_alpha(0)
 
-    plt.savefig(output_path, bbox_inches="tight", pad_inches=0, transparent=True, dpi=dpi)
+    plt.savefig(
+        output_path,
+        bbox_inches="tight",
+        pad_inches=0,
+        transparent=True,
+        dpi=dpi,
+        pil_kwargs=_PNG_SAVE_KWARGS,
+    )
     plt.close(fig)
     return output_path.resolve()
